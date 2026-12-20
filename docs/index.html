@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>건프라 입고 레이더</title>
+<style>
+:root{
+  --bg:#f6f6f3; --card:#fff; --ink:#1b1c1e; --mute:#6b6f76; --line:#e4e4df;
+  --accent:#2f5bd3; --new:#2f5bd3; --restock:#0f8a5f; --arrived:#7a4fd6; --notice:#b26a00;
+  --down:#c2410c; --sold:#8a8f98; --chip:#ecece7;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#121315; --card:#1b1d20; --ink:#ececec; --mute:#9aa0a8; --line:#2b2e33;
+    --accent:#7d9cff; --new:#7d9cff; --restock:#3fcf95; --arrived:#b392ff; --notice:#f0b35a;
+    --down:#ff8a5c; --sold:#6f747c; --chip:#25282c;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0 8px}
+h1{font-size:19px;margin:0;letter-spacing:-.3px}
+.gen{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.summary{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.stat{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--mute)}
+.stat b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+nav{display:flex;gap:4px}
+nav button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:9px 4px;font:inherit;color:var(--mute);cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.filters{display:flex;flex-direction:column;gap:8px;padding:12px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}
+.chip[aria-pressed=false]{background:none;color:var(--mute);text-decoration:line-through;text-decoration-color:var(--line)}
+input[type=search]{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.day{font-size:13px;color:var(--mute);margin:18px 0 6px;font-weight:600}
+.ev{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;text-decoration:none;color:inherit}
+.ev:hover{border-color:var(--accent)}
+.ev img,.ev .ph{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:0 0 56px;background:var(--chip)}
+.ev .body{min-width:0;flex:1}
+.ev .name{font-size:14.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:3px}
+.badge{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px;color:#fff;white-space:nowrap}
+.b-new{background:var(--new)} .b-restock{background:var(--restock)} .b-arrived{background:var(--arrived)}
+.b-notice{background:var(--notice)} .b-price_down{background:var(--down)} .b-price_up,.b-soldout{background:var(--sold)}
+.price{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.old{text-decoration:line-through}
+.empty{color:var(--mute);text-align:center;padding:48px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:12.5px}
+.ok{color:var(--restock)} .bad{color:var(--down)} .skip{color:var(--mute)}
+.err{font-size:12px;color:var(--mute);word-break:break-all}
+.hidden{display:none}
+footer{color:var(--mute);font-size:12px;padding:28px 0 40px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><h1>건프라 입고 레이더</h1><span class="gen" id="gen">불러오는 중…</span></div>
+    <div class="summary" id="summary"></div>
+    <nav>
+      <button data-tab="timeline" class="on">타임라인</button>
+      <button data-tab="notices">입고공지</button>
+      <button data-tab="sites">사이트 상태</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="timeline">
+    <div class="filters">
+      <input type="search" id="q" placeholder="상품명 검색 (예: 뉴건담, 유니콘)">
+      <div class="row" id="f-event"></div>
+      <div class="row" id="f-grade"></div>
+      <div class="row" id="f-site"></div>
+    </div>
+    <div id="events"></div>
+  </section>
+  <section id="notices" class="hidden"><div id="notice-list" style="padding-top:12px"></div></section>
+  <section id="sites" class="hidden"><div style="padding-top:12px" id="site-table"></div></section>
+  <footer>30분마다 자동 수집 · 각 쇼핑몰의 표시를 그대로 옮긴 것이라 실제 재고는 상품 페이지에서 확인하세요.</footer>
+</main>
+
+<script>
+const EV = {new:"신상품", restock:"재입고", arrived:"입고완료", notice:"공지", price_down:"가격인하", price_up:"가격인상", soldout:"품절"};
+const DEFAULT_OFF = new Set(["price_up","soldout"]);
+const GRADES = ["PG","MG","RG","HG","EG","RE","SD","MGSD","METAL BUILD","P-반다이"];
+const S = {feed:null, q:"", ev:new Set(), grade:new Set(), site:new Set()};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const won = n => n ? n.toLocaleString("ko-KR") + "원" : "";
+
+function load(key, fallback){ try{ const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }catch{ return fallback; } }
+function save(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch{} }
+
+function gradeOf(e){
+  const n = (e.name||"") + " " + (e.group||"");
+  if (/프리미엄|P-반다이/.test(n)) return "P-반다이";
+  if (/METAL BUILD/i.test(n)) return "METAL BUILD";
+  if (/MGSD/.test(n)) return "MGSD";
+  const m = n.match(/\b(PG|MG|RG|HG|EG|RE|SD)(?=[\s\]\-_A-Z0-9]|$)/) || n.match(/\[(PG|MG|RG|HG|HGUC|EG|RE\/100)/);
+  if (!m) return n.includes("ENTRY GRADE") ? "EG" : null;
+  return m[1].startsWith("HG") ? "HG" : m[1].startsWith("RE") ? "RE" : m[1];
+}
+
+function chips(el, items, set, label, key){
+  el.innerHTML = items.map(([v,t]) => `<button class="chip" data-v="${esc(v)}" aria-pressed="${set.has(v)}">${esc(t)}</button>`).join("");
+  el.onclick = ev => {
+    const b = ev.target.closest("button"); if(!b) return;
+    const v = b.dataset.v; set.has(v) ? set.delete(v) : set.add(v);
+    b.setAttribute("aria-pressed", set.has(v)); save(key, [...set]); render();
+  };
+}
+
+function render(){
+  const f = S.feed, L = f.labels, q = S.q.trim().toLowerCase();
+  const list = f.events.filter(e =>
+    S.ev.has(e.event) && S.site.has(e.site) &&
+    (S.grade.size === GRADES.length + 1 || S.grade.has(gradeOf(e) || "기타")) &&
+    (!q || (e.name||"").toLowerCase().includes(q)));
+  let html = "", day = "";
+  for (const e of list.slice(0, 600)){
+    const d = e.t.slice(0,10);
+    if (d !== day){ day = d; html += `<div class="day">${dayLabel(d)}</div>`; }
+    const price = e.event === "price_down" || e.event === "price_up"
+      ? `<span class="old">${won(e.prev_price)}</span> → <span class="price">${won(e.price)}</span>`
+      : `<span class="price">${won(e.price)}</span>`;
+    html += `<a class="ev" href="${esc(e.url)}" target="_blank" rel="noopener">
+      ${e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ph"></span>`}
+      <div class="body"><div class="name">${esc(e.name)}</div>
+      <div class="meta"><span class="badge b-${e.event}">${EV[e.event]||e.event}</span>
+        <span>${esc(L[e.site]||e.site)}</span>${price}${e.note ? `<span>${esc(e.note)}</span>` : ""}
+        <span>${e.t.slice(11,16)}</span></div></div></a>`;
+  }
+  $("#events").innerHTML = html || `<div class="empty">조건에 맞는 변화가 아직 없어요.<br>첫 수집은 기준선만 저장하고, 다음 수집부터 변화가 쌓입니다.</div>`;
+}
+
+function dayLabel(d){
+  const today = new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
+  const yest = new Date(Date.now() + 9*3600e3 - 864e5).toISOString().slice(0,10);
+  const wd = "일월화수목금토"[new Date(d+"T00:00:00+09:00").getDay()];
+  return (d === today ? "오늘 · " : d === yest ? "어제 · " : "") + `${+d.slice(5,7)}월 ${+d.slice(8,10)}일 (${wd})`;
+}
+
+function renderStatic(){
+  const f = S.feed, L = f.labels;
+  $("#gen").textContent = "업데이트 " + f.generated_at.slice(5,16).replace("T"," ");
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const recent = f.events.filter(e => new Date(e.t) >= new Date(since));
+  const cnt = k => recent.filter(e => e.event === k).length;
+  $("#summary").innerHTML = [["new","신상품"],["restock","재입고"],["arrived","입고완료"],["notice","공지"],["price_down","가격인하"]]
+    .map(([k,t]) => `<div class="stat">24시간 ${t}<b>${cnt(k)}</b></div>`).join("");
+
+  $("#notice-list").innerHTML = f.notices.length ? f.notices.map(n => `
+    <a class="ev" href="${esc(n.url)}" target="_blank" rel="noopener"><div class="body">
+      <div class="name">${esc(n.name)}</div>
+      <div class="meta"><span class="badge b-notice">${esc(L[n.site]||n.site)}</span><span>${esc(n.date || (n.first||"").slice(0,10))}</span></div>
+    </div></a>`).join("") : `<div class="empty">공지가 없어요.</div>`;
+
+  $("#site-table").innerHTML = `<table><tr><th>사이트</th><th>상태</th><th>마지막 수집</th><th>건수</th></tr>` +
+    Object.keys(L).map(k => {
+      const s = f.sites[k] || {};
+      const st = s.ok === true ? `<span class="ok">정상</span>` : s.ok === false ? `<span class="bad">실패</span>` : `<span class="skip">꺼짐</span>`;
+      return `<tr><td>${esc(L[k])}${s.error ? `<div class="err">${esc(s.error)}</div>` : ""}</td><td>${st}</td>
+        <td>${esc((s.t||"-").slice(5,16).replace("T"," "))}</td><td>${s.n ?? "-"}</td></tr>`;
+    }).join("") + `</table>`;
+}
+
+async function main(){
+  try{
+    const r = await fetch("data/feed.json?" + Date.now());
+    S.feed = await r.json();
+  }catch(e){
+    $("#gen").textContent = "데이터를 불러오지 못했어요";
+    $("#events").innerHTML = `<div class="empty">data/feed.json을 읽을 수 없어요.<br>로컬에서는 <code>python3 -m http.server -d docs</code>로 열어 주세요.</div>`;
+    return;
+  }
+  const L = S.feed.labels;
+  S.ev = new Set(load("ev", Object.keys(EV).filter(k => !DEFAULT_OFF.has(k))));
+  S.site = new Set(load("site", Object.keys(L)));
+  S.grade = new Set(load("grade", [...GRADES, "기타"]));
+  chips($("#f-event"), Object.entries(EV), S.ev, "이벤트", "ev");
+  chips($("#f-grade"), [...GRADES, "기타"].map(g => [g,g]), S.grade, "등급", "grade");
+  chips($("#f-site"), Object.entries(L), S.site, "사이트", "site");
+  $("#q").oninput = e => { S.q = e.target.value; render(); };
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+    ["timeline","notices","sites"].forEach(id => $("#"+id).classList.toggle("hidden", id !== b.dataset.tab));
+  });
+  renderStatic(); render();
+}
+main();
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+{
+  "request_delay_sec": 1.5,
+  "feed_days": 14,
+  "snapshot_keep_days": 90,
+
+  "notify": {
+    "events": ["new", "restock", "arrived", "notice", "price_down"],
+    "keywords": [],
+    "exclude_keywords": ["부품", "데칼", "도료", "공구"]
+  },
+
+  "sites": {
+    "bnkrmall": {
+      "enabled": true,
+      "label": "반다이남코코리아몰",
+      "brands": [
+        {"name": "HG", "idx": "180,200"},
+        {"name": "RG", "idx": "181,201"},
+        {"name": "MG", "idx": "182"},
+        {"name": "PG", "idx": "183"},
+        {"name": "RE/100", "idx": "184"},
+        {"name": "ENTRY GRADE", "idx": "188"},
+        {"name": "METAL BUILD", "idx": "387"}
+      ],
+      "max_pages_per_brand": 10
+    },
+    "hobbyfactory": {
+      "enabled": true,
+      "label": "하비팩토리",
+      "categories": [
+        {"name": "PG", "xcode": "042", "mcode": "015"},
+        {"name": "MG", "xcode": "042", "mcode": "001"},
+        {"name": "RG", "xcode": "042", "mcode": "007"},
+        {"name": "HG", "xcode": "042", "mcode": "006"},
+        {"name": "HGUC", "xcode": "042", "mcode": "003"}
+      ],
+      "pages": 1,
+      "notice_board": "sunwootnd2_board8"
+    },
+    "gundamboom": {
+      "enabled": true,
+      "label": "건담붐",
+      "categories": [{"name": "건담", "cate_no": "001"}],
+      "pages": 3
+    },
+    "gundam1004": {
+      "enabled": true,
+      "label": "1004건담",
+      "tabs": ["restock", "new", "reserve"],
+      "pages": 2
+    },
+    "naver": {
+      "enabled": true,
+      "label": "네이버 반다이 스토어",
+      "mall_name": "반다이남코코리아몰",
+      "queries": ["건프라 MG", "건프라 RG", "건프라 HG", "건프라 PG", "프리미엄 반다이 건담"]
+    }
+  }
+}
